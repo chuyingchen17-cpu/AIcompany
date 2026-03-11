@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-gradient-to-br from-brand-mist via-white to-[#fef9f2] text-brand-ink font-body;
+}
+
+.card {
+  @apply rounded-2xl border border-slate-200 bg-white/80 shadow-sm backdrop-blur;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold transition;
+}
+
+.btn-primary {
+  @apply btn bg-brand-ink text-white hover:bg-[#132a45];
+}
+
+.btn-secondary {
+  @apply btn bg-white text-brand-ink border border-slate-300 hover:bg-slate-50;
+}

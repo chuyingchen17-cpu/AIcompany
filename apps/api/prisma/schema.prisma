@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EmployeeType {
+  CONTENT_STRATEGIST
+  DISTRIBUTION_OPERATOR
+  LEAD_ANALYST
+}
+
+enum TaskStatus {
+  QUEUED
+  RUNNING
+  WAITING_APPROVAL
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum HireStatus {
+  ACTIVE
+  PAUSED
+}
+
+enum TraceStatus {
+  STARTED
+  SUCCESS
+  ERROR
+  WAITING_APPROVAL
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model User {
+  id          String    @id @default(cuid())
+  email       String    @unique
+  displayName String
+  createdAt   DateTime  @default(now())
+  companies   Company[]
+}
+
+model InviteToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  email     String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+}
+
+model DigitalEmployee {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  name        String
+  avatarUrl   String
+  personality String
+  specialty   String
+  type        EmployeeType
+  sop         Json
+  kpis        Json
+  skillTree   Json
+  blueprints  Json
+  createdAt   DateTime       @default(now())
+  hires       CompanyHire[]
+  tasks       TaskRun[]
+}
+
+model Company {
+  id             String         @id @default(cuid())
+  name           String
+  ownerUserId    String
+  createdAt      DateTime       @default(now())
+  owner          User           @relation(fields: [ownerUserId], references: [id])
+  hires          CompanyHire[]
+  tasks          TaskRun[]
+  usageMeter     UsageMeter?
+  subscriptions  Subscription[]
+}
+
+model CompanyHire {
+  id          String      @id @default(cuid())
+  companyId   String
+  employeeId  String
+  status      HireStatus  @default(ACTIVE)
+  hiredAt     DateTime    @default(now())
+  company     Company     @relation(fields: [companyId], references: [id])
+  employee    DigitalEmployee @relation(fields: [employeeId], references: [id])
+
+  @@unique([companyId, employeeId])
+}
+
+model TaskRun {
+  id           String       @id @default(cuid())
+  companyId     String
+  employeeId    String
+  goal          String
+  input         Json
+  result        Json?
+  status        TaskStatus   @default(QUEUED)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  company       Company      @relation(fields: [companyId], references: [id])
+  employee      DigitalEmployee @relation(fields: [employeeId], references: [id])
+  traces        ExecutionTrace[]
+}
+
+model ExecutionTrace {
+  id               String      @id @default(cuid())
+  taskId            String
+  step              String
+  status            TraceStatus
+  model             String?
+  tool              String?
+  tokensIn          Int?
+  tokensOut         Int?
+  estimatedCostUsd  Float?
+  output            Json?
+  createdAt         DateTime    @default(now())
+  task              TaskRun     @relation(fields: [taskId], references: [id])
+}
+
+model SubscriptionPlan {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  name           String
+  monthlyPriceUsd Float
+  taskQuota      Int
+  employeeSlots  Int
+  subscriptions  Subscription[]
+}
+
+model Subscription {
+  id              String        @id @default(cuid())
+  companyId       String
+  planId          String
+  status          String
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  createdAt       DateTime      @default(now())
+  company         Company       @relation(fields: [companyId], references: [id])
+  plan            SubscriptionPlan @relation(fields: [planId], references: [id])
+}
+
+model UsageMeter {
+  id                           String   @id @default(cuid())
+  companyId                    String   @unique
+  currentCycleTaskCount        Int      @default(0)
+  currentCycleTokenCount       Int      @default(0)
+  currentCycleEstimatedCostUsd Float    @default(0)
+  updatedAt                    DateTime @updatedAt
+  company                      Company  @relation(fields: [companyId], references: [id])
+}
+
+model PaymentEvent {
+  id              String        @id @default(cuid())
+  provider        String
+  externalEventId String        @unique
+  companyId       String?
+  amountUsd       Float
+  status          PaymentStatus
+  payload         Json
+  receivedAt      DateTime      @default(now())
+}
